@@ -47,6 +47,7 @@ ytimport:
   max_length: 7200 # 2h; max track length in seconds
   max_length_nochapter: 900 # 15m; max track length when no chapters defined
   split_tracks: true
+  ytmusic_metadata: true # look up artist, title, album and album art on YouTube Music
   group_albums: true
   quiet_fallback: skip # optional; alternatively, to import as is, set 'asis'.
 ```
