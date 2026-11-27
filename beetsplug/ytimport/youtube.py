@@ -5,6 +5,7 @@ import pathlib
 import ytmusicapi
 import yt_dlp
 from beetsplug.ytimport.split import chapters2tracks
+from beetsplug.ytimport.metadata import MusicMetadataPP
 from beetsplug.ytimport.safename import safe_name
 
 uploader_as_artist_rule = r'uploader:^(?P<artist>.+?)( (Official|Oficial))?( +- +Topic)?$'
@@ -29,9 +30,8 @@ class RenamePP(yt_dlp.postprocessor.PostProcessor):
     def run(self, info):
         oldname = info['filepath']
         dir = os.path.dirname(oldname)
-        artist = info['artist']
-        artist = safe_name(artist)
-        title = safe_name(info['title'])
+        artist = safe_name(info.get('meta_artist') or info['artist'])
+        title = safe_name(info.get('meta_title') or info['title'])
         newname = '{} - {} [{}].{}'.format(artist, title, info['id'], info['ext'])
         newname = os.path.join(dir, newname)
         if newname != oldname:
@@ -56,7 +56,7 @@ class SplitChaptersToTracksPP(yt_dlp.postprocessor.PostProcessor):
             os.remove(fname)
         return [], info
 
-def download(urls, target_dir, cookiefile, format='bestaudio/best', min_len=60, max_len=7200, max_len_nochapter=900, split=False, like=False, reimport=False, auth_headers={}):
+def download(urls, target_dir, cookiefile, format='bestaudio/best', min_len=60, max_len=7200, max_len_nochapter=900, split=False, like=False, reimport=False, auth_headers={}, ytmusic=True):
 
     def download_filter(info):
         duration = info.get('duration')
@@ -86,10 +86,10 @@ def download(urls, target_dir, cookiefile, format='bestaudio/best', min_len=60, 
         '%(id)s:%(meta_yt_id)s',
         '%(webpage_url_domain)s:%(meta_yt_source)s',
         r'webpage_url_domain:^(?P<meta_yt_source>[^\.]+?)\.[^\.]+$|',
-        '%(like_count)s:%(meta_yt_likes)s',
-        '%(dislike_count)s:%(meta_yt_dislikes)s',
-        '%(view_count)s:%(meta_yt_views)s',
-        '%(average_rating)s:%(meta_yt_rating)s',
+        '%(like_count|)s:%(meta_yt_likes)s',
+        '%(dislike_count|)s:%(meta_yt_dislikes)s',
+        '%(view_count|)s:%(meta_yt_views)s',
+        '%(average_rating|)s:%(meta_yt_rating)s',
         '%(release_date>%Y-%m-%d,upload_date>%Y-%m-%d)s:%(meta_publish_date)s',
     ]
     if like:
@@ -137,6 +137,7 @@ def download(urls, target_dir, cookiefile, format='bestaudio/best', min_len=60, 
         ytdl_opts['http_headers'] = auth_headers
     pathlib.Path(target_dir).mkdir(parents=True, exist_ok=True)
     ydl = yt_dlp.YoutubeDL(ytdl_opts)
+    ydl.add_post_processor(MusicMetadataPP(ytmusic), when='pre_process')
     if split:
         ydl.add_post_processor(RenamePP(), when='post_process')
         ydl.add_post_processor(SplitChaptersToTracksPP(max_len_nochapter), when='post_process')
