@@ -1,5 +1,5 @@
 import unittest
-from beetsplug.ytimport.metadata import music_metadata, ytmusic_thumbnail, strip_full_album_prefix
+from beetsplug.ytimport.metadata import music_metadata, ytmusic_thumbnail, strip_full_album_prefix, strip_video_suffix
 
 # Abridged from yt-dlp and YouTube Music (get_watch_playlist) for real videos.
 ART_TRACK = {
@@ -129,3 +129,29 @@ class TestFullAlbumPrefix(unittest.TestCase):
             None,
         ):
             self.assertEqual(strip_full_album_prefix(title), title)
+
+
+class TestVideoSuffix(unittest.TestCase):
+
+    def test_strip(self):
+        for title in (
+            'Bach: Cello Suite No. 1 in G Major, Prélude (Official Video)',
+            'Bach: Cello Suite No. 1 in G Major, Prélude [Official Music Video]',
+            'Bach: Cello Suite No. 1 in G Major, Prélude (Lyric Video)',
+            'Bach: Cello Suite No. 1 in G Major, Prélude (official audio)',
+        ):
+            self.assertEqual(strip_video_suffix(title), 'Bach: Cello Suite No. 1 in G Major, Prélude')
+
+    def test_keep(self):
+        for title in (
+            'Come Alive (War of the Roses)',
+            'Look Back Again (Remastered 2004)',
+            'Officially Missing You',
+            '',
+            None,
+        ):
+            self.assertEqual(strip_video_suffix(title), title)
+
+    def test_ytmusic_title(self):
+        ytm = dict(MUSIC_VIDEO_YTM, title='Haunted (Official Lyric Video)')
+        self.assertEqual(music_metadata(MUSIC_VIDEO, ytm)['meta_title'], 'Haunted')

@@ -12,6 +12,8 @@ OFFICIAL_VIDEO_TYPES = (
 )
 
 full_album_prefix_regex = re.compile(r'^\s*[\[(]?full album\b[\])]?\s*[-–|:]?\s*', re.IGNORECASE)
+# Note: "(Official Video)", "[Official Audio]", "(Lyric Video)" and the like.
+video_suffix_regex = re.compile(r'\s*[\[(](official\b[^)\]]*|(lyric|music) video|audio)[)\]]', re.IGNORECASE)
 thumbnail_size_regex = re.compile(r'=w\d+-h\d+[^/]*$')
 
 
@@ -38,7 +40,7 @@ def music_metadata(info, ytm=None):
     date = _iso_date(info.get('release_date')) or str(info.get('release_year') or '')
     if ytm and ytm.get('videoType') in OFFICIAL_VIDEO_TYPES:
         artists = _unique(a.get('name') for a in ytm.get('artists') or [])
-        title = ytm.get('title')
+        title = strip_video_suffix(ytm.get('title'))
         album = (ytm.get('album') or {}).get('name') or info.get('album')
         date = date or str(ytm.get('year') or '')
     else:
@@ -76,6 +78,11 @@ def ytmusic_thumbnail(ytm):
     }
 
 
+def strip_video_suffix(title):
+    '''Strips "(Official Video)" and the like from a title.'''
+    return video_suffix_regex.sub('', title).strip() if title else title
+
+
 def strip_full_album_prefix(title):
     '''Strips a leading "FULL ALBUM - " from a video title.'''
     return full_album_prefix_regex.sub('', title) if title else title
@@ -103,7 +110,7 @@ class MusicMetadataPP(yt_dlp.postprocessor.PostProcessor):
         meta = music_metadata(info, ytm)
         info.update(meta)
         if 'meta_title' not in meta:
-            info['title'] = strip_full_album_prefix(info.get('title'))
+            info['title'] = strip_video_suffix(strip_full_album_prefix(info.get('title')))
         thumbnail = ytmusic_thumbnail(ytm)
         if thumbnail:
             info['thumbnails'] = (info.get('thumbnails') or []) + [thumbnail]
