@@ -109,6 +109,9 @@ def download(urls, target_dir, cookiefile, format='bestaudio/best', min_len=60, 
         'match_filter': download_filter,
         'process': True,
         'force_generic_extractor': False,
+        # Note: Listing a playlist's unavailable videos, which cannot be
+        # downloaded anyway, fails with HTTP 400 for some playlists.
+        'compat_opts': {'no-youtube-unavailable-videos'},
         'postprocessors': [
             { # Corresponds to the -x CLI option.
                 'key': 'FFmpegExtractAudio',
